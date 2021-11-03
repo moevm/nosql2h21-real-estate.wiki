@@ -1,4 +1,6 @@
-
+# UI
+![UI](https://github.com/moevm/nosql2h21-real-estate/blob/develop/wiki/ui/Use%20Case%20NSUBD.jpg "Графическое представление")
+# Use case
 ##### Действующее лицо: Пользователь
 ## Регистрация
 1. Пользователь нажимает кнопку Вход
