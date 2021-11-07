@@ -1,7 +1,7 @@
 # Схема базы данных
 
 ## UML диаграмма классов:
-![UML диаграмма](https://github.com/moevm/nosql2h21-real-estate/blob/develop/wiki/dm/classes.png)
+![UML диаграмма](https://github.com/moevm/nosql2h21-real-estate/blob/develop/wiki/db/classes.png)
 
 ## Список сущностей модели:
 В базе данных было принято решение хранить объекты следующих классов:
@@ -13,7 +13,7 @@
 * **Advertisement** - объявление с предложением сдачи в аренду или продажи недвижимости. В базе данных хранится его заголовок, цена (посуточно), ссылка на недвижимость - объект объявления, описание предлагаемого действия (аренда или покупка), а также набор тегов, характеризующих объявление.
 
 ## Графическое представление схемы БД
-![Модель данных](https://github.com/moevm/nosql2h21-real-estate/blob/develop/wiki/dm/model.png)
+![Модель данных](https://github.com/moevm/nosql2h21-real-estate/blob/develop/wiki/db/model.png)
 
 ### Оисание нереляционной модели данных
 * **Users** collection - коллекция, хранящая в себе документы типа _User_, профили пользователей сайта. Документы в этой коллекции имеют следующие поля:
@@ -105,7 +105,7 @@
   `есть ли еще???`
 
 ## Аналог модели данных для SQL
-![Модель данных](https://github.com/moevm/nosql2h21-real-estate/blob/develop/wiki/dm/sql.png)
+![Модель данных](https://github.com/moevm/nosql2h21-real-estate/blob/develop/wiki/db/sql.png)
 
 ### Оисание нереляционной модели данных
 * **Users** table - таблица, хранящая в себе записи типа _User_, профили пользователей сайта. Поля в этой таблице описаны выше.
