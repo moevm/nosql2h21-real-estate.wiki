@@ -74,7 +74,7 @@
   7. updatedAt: Date - дата и время последней редакции объявления.
   8. \_id: ObjectId - уникальный автоматически сгенерированный номер объявления.
 
-### Оценка удельного объема хранимой информации
+### Оценка удельного объема х´ранимой информации
 
 Так как размер строк, вводимых пользователем, не ограничен, считаем размер документов, редактируемых пользователем и содержащих данные строкового типа, равным максимальному размеру документа, т.е. 16 мегабайт на данный момент. Все (`кроме тэга!!!`) документы содержат редактируемые пользователем строки, т.е. размер всех документов принимаем за 16 мегабайт.  
 Таким образом, для регистрации пользователя требуется создание одного документа типа _User_, т.е. максимум 16 мегабайт.  
@@ -82,17 +82,44 @@
 Для создания объявления требуется создание документа типа _Advertisement_, т.е. максимум 16 мегабайт.  
 Для создания отзыва на недвижимость требуется создание документа типа _Reply_, т.е. максимум 16 мегабайт.
 
-### Избытычность модели
-
-`в данный момент не могу измерить!!!`
-
-### Направление роста модели
-
-`также нуждается в измерении!!!`
 
 ### Запросы к модели
+- **Advertisements**
 
-`пока не реализованы, не SQL, не очень понял, что именно писать`
+Список 
+```sql
+SELECT * FROM advertisement
+WHERE par1 = ?
+  AND par2 = ?
+   OR par3 > ?;
+
+```
+
+Создание
+```sql
+INSERT INTO advertisement( ...)
+  VALUES (...);
+
+```
+
+Поиск по id
+```sql
+SELECT * FROM advertisement
+  WHERE _id_ = ?;
+```
+
+Изменения по id
+```sql
+UPDATE advertisement
+SET par=?, ....
+  WHERE id=?;
+
+```
+Аналогично:
+- **Users**
+- **Houses**
+- **Tags**
+
 
 - Задействование коллекций в запросах:
   - Запрос на создание пользователя - 1 коллекция, _Users_.
@@ -126,7 +153,7 @@
 - **Replies** table - таблица, хранящая в себе записи типа _Reply_, отзывы на недвижимость. Поля в этой таблице описаны выше.
 - **Tags** table - таблица, хранящая в себе записи типа _Tag_, тэги объявлений.
 - **Photos** table - таблица, хранящая в себе записи типа _Photo_, ссылки на фотографии недвижимости. Таблица содержит следующие поля:
-  1. url: String - ссылка на фотографию недвижимости, `размещенную в статической директории сайта???`.
+  1. url: String - ссылка на фотографию недвижимости, `размещенную на циана(честно украдено), не хочу место занимать на диске =>`.
 - **Advertisements** table - таблица, хранящая в себе записи типа _Advertisement_, объявление о продаже/сдачи в наем недвижимостиПоля в этой таблице описаны выше.
 
 ### Оценка удельного объема хранимой информации
@@ -137,21 +164,158 @@
 Для создания объявления требуется создание создание одной записи в таблице _Advertisements_, т.е. 8008 байт максимум.  
 Для создания отзыва на недвижимость требуется создание одной записи в таблице _Replies_, т.е. 8000 байт максимум.
 
-### Избытычность модели
-
-`...`
-
-### Направление роста модели
-
-`...`
 
 ### Запросы к модели
 
-`недостаточно описано use cases для формирования запросов`  
-`в общем, я знаю только, что запросы к нескольким таблицам SQL работают быстрее, чем запросы к нескольким коллекциям NoSQL`
+- **Advertisements**
+
+Список с некоторыми фильтрами
+```js
+AdvertisementDBModel.aggregate([
+      { $match: (filters.search && { $text: { $search: filters.search } }) || {} },
+      { $lookup: { from: "houses", localField: "house", foreignField: "_id", as: "house" } },
+      { $set: { house: { $first: "$house" } } },
+      { $lookup: { from: UserDBModel.collection.name, localField: "house.owner", foreignField: "_id", as: "house.owner" } },
+      { $set: { "house.owner": { $first: "$house.owner" } } },
+      { $lookup: { from: TagDBModel.collection.name, localField: "tags", foreignField: "_id", as: "tags" } },
+      {
+        $match: {
+          title: {},
+          "house.description": {},
+          price: { $gte: 1000000, $lte: 5000000 },
+          "house.countRoom": { $gte: 2, $lte: 5 },
+          "house.rating": { $gte: 1, $lte: 3 },
+          "house.owner.rating": { $gte: 2, $lte: 5 },
+          "house.hasBalcony": true,
+          target: 0,
+          "house.finishing": 0,
+          "house.type": 0,
+        },
+      },
+      {
+        $facet: {
+          totalRecords: [
+            {
+              $count: "total",
+            },
+          ],
+          data: [{ $skip: limit * page }, { $limit: limit }],
+        },
+      },
+    ])
+```
+
+Cписок моих объявлений
+```js
+AdvertisementDBModel.aggregate([
+    { $lookup: { from: HouseDBModel.collection.name, localField: "house", foreignField: "_id", as: "house" } },
+    { $set: { house: { $first: "$house" } } },
+    { $lookup: { from: UserDBModel.collection.name, localField: "house.owner", foreignField: "_id", as: "house.owner" } },
+    { $set: { "house.owner": { $first: "$house.owner" } } },
+    { $match: { "house.owner._id": user._id } },
+    { $set: { "house.owner": user._id } },
+    { $lookup: { from: TagDBModel.collection.name, localField: "tags", foreignField: "_id", as: "tags" } },
+```
+
+Создание
+
+```js 
+AdvertisementDBModel(data).save()
+```
+Поиск по id
+
+```js 
+AdvertisementDBModel.findById(id)
+    .populate({
+      path: "house",
+      populate: {
+        path: "owner",
+      },
+    })
+    .populate("tags")
+    .populate({
+      path: "house",
+      populate: {
+        path: "replies",
+        populate: {
+          path: "owner",
+        },
+      },
+    });
+```
+- **Users**
+Список
+```js
+UserDBModel.find()
+```
+Создание
+```js
+new UserDBModel(data).save()
+```
+Поиск по email(key) (с запросом пароля)
+```js
+UserDBModel.findOne({ email: data.email }).select("+passwors")
+```
+
+- **Houses**
+Список
+```js
+HouseDBModel.aggregate([
+    { $skip: limit * page },
+    { $limit: limit },
+    { $lookup: { from: "users", localField: "owner", foreignField: "_id", as: "owner" } },
+    { $lookup: { from: "advertisements", localField: "_id", foreignField: "house", as: "advertisements" } },
+    {
+      $addFields: {
+        owner: { $arrayElemAt: ["$owner", 0] },
+      },
+    },
+  ]);
+```
+Создание
+```js
+new HouseDBModel(data).save()
+```
+Поиск по id
+```js
+ HouseDBModel.findById(id)
+```
+
+- **Tags**
+Список
+```js
+TagDBModel.find()
+```
+Создание
+```js
+new TagDBModel(data).save()
+```
+Поиск по id
+```js
+TagDBModel.findById(id)
+
+```
+- **Replies**
+Список моих
+```js
+HouseDBModel.aggregate([
+    { $unwind: "$replies" },
+    { $match: { "replies.owner": user._id } },
+    { $replaceRoot: { newRoot: "$replies" } },
+  ]);
+```
+Создание = изменение HouseDBModel
+
+Поиск по id
+```js
+HouseDBModel.findOne({ "replies._id": id })
+
+```
+
 
 ## Сравнение моделей
 
+## Mongo
 ### Сравнение объема информации
 
 #### Размеры типов данных
@@ -221,13 +385,55 @@ Advertisement - `(N+2) * ObjectID = (N+2)*12 bytes`
 Cумма = `150`
 
 Избыточность : `802/652 = 1.23`
+## SQL
 
-### Сравнение запросов
+
+#### Размеры
+
+User - ` 6 * String = 240 bytes`
+
+Tag - `String = 40 bytes`
+
+Reply - `  String + 2 * Number = 84 bytes`
+
+House[`Address`] - `String + 4 * Number = 56 bytes`
+
+House - ` 2 * String + 8 * Number + Boolean + Address + (1 + N) * Number = 174 + N*4 bytes`
+
+Advertisement - ` String + (4 + N) * Number = 56 + N*4 bytes`
+
+Сумма = `662 bytes`
+
+При создании
+
+User - 10
+
+    2400 bytes
+
+Tag - 10
+
+    400 bytes
+
+House - 10 (по одному на пользователя, ссылаются на 5 Replys )
+
+    1940 bytes
+
+Advertisement - 10 (по одному на House, ссылаются на 5 Tags)
+
+    760 bytes
+
+Сумма = `5500 bytes`
+
+
+Mongo занимает на 23% больше места, чем SQL
 
 `...`
+## Пример хранения данных Mongo
 
-### Вывод
+**House**
 
-`В нашем случае использовать SQL было бы более обосновано, так как в процессе работы производится много запросов к нескольким таблицам/коллекциям, а не просто чтение данных из одного источника, а в этом лучше себя показывают SQL БД, но это надо доказать.`
+![Модель данных](https://github.com/moevm/nosql2h21-real-estate/blob/main/wiki/db/house.mongo.example.png)
+## Вывод
 
-# `Что такое примеры хранения данных?..`
+`В нашем случае использовать SQL было бы более обосновано, так как в процессе работы производится много запросов к нескольким таблицам/коллекциям, а не просто чтение данных из одного источника, а в этом лучше себя показывают SQL БД. И меньше места еще занимает.`
+
